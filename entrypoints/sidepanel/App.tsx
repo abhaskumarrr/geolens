@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { browser } from 'wxt/browser';
+import { auditCapture } from '../../lib/audit/engine';
+import type { AuditReport } from '../../lib/audit/types';
 import { collectPage } from '../../lib/capture';
 import type { FetchedResource, PageCapture } from '../../lib/types';
 
@@ -11,23 +13,13 @@ const PREVIEW_CHARS = 2_000;
 
 interface CaptureState {
   capture: PageCapture;
+  report: AuditReport;
   elapsedMs: number;
-  rawWords: number | null;
-  renderedWords: number;
 }
 
 interface ErrorState {
   message: string;
   detail?: string;
-}
-
-function countVisibleWords(html: string): number {
-  const doc = new DOMParser().parseFromString(html, 'text/html');
-  for (const el of doc.querySelectorAll('script, style, noscript, template, svg')) {
-    el.remove();
-  }
-  const text = doc.body?.textContent ?? '';
-  return text.split(/\s+/).filter((word) => word.length > 0).length;
 }
 
 function ResourceSummary({ label, resource }: { label: string; resource: FetchedResource }) {
@@ -107,10 +99,9 @@ export function App() {
       }
 
       const elapsedMs = Math.round(performance.now() - startedAt);
-      const rawWords = capture.raw.body === null ? null : countVisibleWords(capture.raw.body);
-      const renderedWords = countVisibleWords(capture.renderedHtml);
+      const report = auditCapture(capture);
 
-      setResult({ capture, elapsedMs, rawWords, renderedWords });
+      setResult({ capture, report, elapsedMs });
     } catch (err) {
       setError({
         message: 'Capture failed.',
@@ -138,6 +129,64 @@ export function App() {
       {result && (
         <div>
           <section>
+            <h2>Audit</h2>
+            <p>
+              Score: {result.report.score === null ? 'not available' : result.report.score}
+            </p>
+            <p>
+              Access: {result.report.categories.access.earned}/
+              {result.report.categories.access.possible}
+            </p>
+            <p>
+              Content: {result.report.categories.content.earned}/
+              {result.report.categories.content.possible}
+            </p>
+            <p>
+              Structure: {result.report.categories.structure.earned}/
+              {result.report.categories.structure.possible}
+            </p>
+            {result.report.warnings.length > 0 && (
+              <div>
+                <h3>Warnings</h3>
+                <ul>
+                  {result.report.warnings.map((warning) => (
+                    <li key={warning}>{warning}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {result.report.unverified.length > 0 && (
+              <div>
+                <h3>Unverified</h3>
+                <ul>
+                  {result.report.unverified.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            <div>
+              <h3>Findings</h3>
+              {result.report.findings.map((finding) => (
+                <div key={finding.id}>
+                  <p>
+                    [{finding.severity}] {finding.title}
+                  </p>
+                  <p>{finding.detail}</p>
+                  <p>Fix: {finding.fix}</p>
+                  {finding.evidence.length > 0 && (
+                    <ul>
+                      {finding.evidence.map((item, idx) => (
+                        <li key={`${finding.id}-${idx}`}>{item}</li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              ))}
+            </div>
+          </section>
+
+          <section>
             <h2>Capture</h2>
             <p>URL: {result.capture.url}</p>
             <p>Elapsed: {result.elapsedMs} ms</p>
@@ -149,8 +198,13 @@ export function App() {
 
           <section>
             <h2>Approximate visible words</h2>
-            <p>Raw: {result.rawWords === null ? 'unavailable' : result.rawWords.toLocaleString()}</p>
-            <p>Rendered: {result.renderedWords.toLocaleString()}</p>
+            <p>
+              Raw:{' '}
+              {result.report.words.raw === null
+                ? 'unavailable'
+                : result.report.words.raw.toLocaleString()}
+            </p>
+            <p>Rendered: {result.report.words.rendered.toLocaleString()}</p>
           </section>
 
           <details>
