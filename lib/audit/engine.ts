@@ -415,13 +415,15 @@ export function auditCapture(capture: PageCapture): AuditReport {
     contentEarned = ratio >= 0.9 ? 35 : Math.round(35 * ratio);
     const pct = Math.round(ratio * 100);
 
+    const wordCount = (n: number): string => (n === 1 ? '1 word' : `${n} words`);
+
     if (ratio < 0.25) {
       findings.push({
         id: 'raw-content-low',
         severity: 'P0',
         category: 'content',
         title: `Most page content requires JavaScript (${pct}% in raw HTML)`,
-        detail: `Raw HTML contains ${rawWords} words compared to ${renderedWords} words after rendering.`,
+        detail: `Raw HTML contains ${wordCount(rawWords)} compared to ${wordCount(renderedWords)} after rendering.`,
         fix: 'Server-render or pre-render core content so crawlers receive it without executing JavaScript.',
         evidence: [],
       });
@@ -431,7 +433,7 @@ export function auditCapture(capture: PageCapture): AuditReport {
         severity: 'P1',
         category: 'content',
         title: `Some page content is missing from raw HTML (${pct}% in raw HTML)`,
-        detail: `Raw HTML contains ${rawWords} words compared to ${renderedWords} words after rendering.`,
+        detail: `Raw HTML contains ${wordCount(rawWords)} compared to ${wordCount(renderedWords)} after rendering.`,
         fix: 'Move client-rendered content into server-side rendering or static HTML.',
         evidence: [],
       });
