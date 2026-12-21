@@ -1,0 +1,23 @@
+{
+  "name": "geolens",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "postinstall": "wxt prepare",
+    "dev": "wxt",
+    "compile": "tsc --noEmit",
+    "build": "wxt build"
+  },
+  "dependencies": {
+    "react": "19.2.9",
+    "react-dom": "19.2.9"
+  },
+  "devDependencies": {
+    "@types/react": "19.2.18",
+    "@types/react-dom": "19.2.7",
+    "@wxt-dev/module-react": "1.2.2",
+    "typescript": "5.9.3",
+    "wxt": "0.21.5"
+  }
+}
