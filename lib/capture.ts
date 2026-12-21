@@ -32,9 +32,24 @@ export async function collectPage(): Promise<PageCapture | null> {
         xRobotsTag: response.headers.get('x-robots-tag'),
         body: text,
         truncated,
+        redirectBlocked: false,
         error: null,
       };
     } catch (err) {
+      let redirectBlocked = false;
+      if (!(err instanceof Error && err.name === 'TimeoutError')) {
+        try {
+          const probe = await fetch(url, {
+            credentials: 'omit',
+            cache: 'no-store',
+            redirect: 'manual',
+            signal: AbortSignal.timeout(TIMEOUT_MS),
+          });
+          redirectBlocked = probe.type === 'opaqueredirect';
+        } catch {
+          redirectBlocked = false;
+        }
+      }
       return {
         url,
         finalUrl: null,
@@ -43,6 +58,7 @@ export async function collectPage(): Promise<PageCapture | null> {
         xRobotsTag: null,
         body: null,
         truncated: false,
+        redirectBlocked,
         error: err instanceof Error ? err.message : String(err),
       };
     }

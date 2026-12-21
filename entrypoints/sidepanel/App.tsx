@@ -46,6 +46,17 @@ function ResourceSummary({ label, resource }: { label: string; resource: Fetched
         <dt>Error</dt>
         <dd>{resource.error ?? 'none'}</dd>
       </dl>
+      {resource.redirectBlocked && (
+        <div>
+          <p>
+            Redirects somewhere the browser can&apos;t follow, so this file is unverified. This does
+            not mean it is missing.
+          </p>
+          <pre style={preStyle}>
+            {`curl -sIL '${resource.url.replace(/'/g, "'\\''")}'`}
+          </pre>
+        </div>
+      )}
     </section>
   );
 }

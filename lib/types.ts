@@ -6,6 +6,7 @@ export interface FetchedResource {
   xRobotsTag: string | null;
   body: string | null;
   truncated: boolean;
+  redirectBlocked: boolean;
   error: string | null;
 }
 
