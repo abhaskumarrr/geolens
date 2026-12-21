@@ -55,6 +55,7 @@ function verifySnippet(findingId: string, quotedUrl: string, quotedOrigin: strin
     case 'missing-html-lang':
       return `curl -sL ${quotedUrl} | grep -io '<html[^>]*>'`;
     case 'missing-canonical':
+    case 'canonical-mismatch':
       return `curl -sL ${quotedUrl} | grep -ioE '<link[^>]*canonical[^>]*>'`;
     case 'missing-json-ld':
     case 'invalid-json-ld':

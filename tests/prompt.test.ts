@@ -153,4 +153,27 @@ describe('fixableFindings and buildFixPrompt', () => {
       "curl -sL 'https://a.test/p' | grep -ioE '<h1([[:space:]>]|$)' | wc -l",
     );
   });
+
+  it('includes the canonical grep command without evidence for canonical-mismatch', () => {
+    const report = makeReport({
+      findings: [
+        makeFinding({
+          id: 'canonical-mismatch',
+          severity: 'P2',
+          title: 'Canonical link points to a different address',
+          evidence: [INJECTION, 'https://a.test/p'],
+        }),
+      ],
+    });
+    const prompt = buildFixPrompt({
+      pageUrl: 'https://a.test/p',
+      report,
+      selectedIds: new Set(['canonical-mismatch']),
+      framework: 'auto',
+    });
+    expect(prompt).toContain(
+      "curl -sL 'https://a.test/p' | grep -ioE '<link[^>]*canonical[^>]*>'",
+    );
+    expect(prompt).not.toContain(INJECTION);
+  });
 });

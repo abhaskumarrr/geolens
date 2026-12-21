@@ -245,4 +245,61 @@ describe('auditCapture', () => {
     expect(report.score).toBe(96);
     expect(report.findings.some((f) => f.id === 'missing-title')).toBe(true);
   });
+
+  it('flags canonical mismatch for different host', () => {
+    const html = page(100).replace(
+      '<link rel="canonical" href="https://example.com/">',
+      '<link rel="canonical" href="https://www.example.com/">',
+    );
+    const report = auditCapture(
+      makeCapture({
+        renderedHtml: html,
+        raw: resource({ contentType: 'text/html', body: html }),
+      }),
+    );
+    expect(report.score).toBe(98);
+    expect(report.findings.some((f) => f.id === 'canonical-mismatch')).toBe(true);
+  });
+
+  it('accepts relative root canonical matching served URL', () => {
+    const html = page(100).replace(
+      '<link rel="canonical" href="https://example.com/">',
+      '<link rel="canonical" href="/">',
+    );
+    const report = auditCapture(
+      makeCapture({
+        renderedHtml: html,
+        raw: resource({ contentType: 'text/html', body: html }),
+      }),
+    );
+    expect(report.score).toBe(100);
+  });
+
+  it('accepts bare origin canonical without trailing slash', () => {
+    const html = page(100).replace(
+      '<link rel="canonical" href="https://example.com/">',
+      '<link rel="canonical" href="https://example.com">',
+    );
+    const report = auditCapture(
+      makeCapture({
+        renderedHtml: html,
+        raw: resource({ contentType: 'text/html', body: html }),
+      }),
+    );
+    expect(report.score).toBe(100);
+  });
+
+  it('flags canonical mismatch for different pathname', () => {
+    const html = page(100).replace(
+      '<link rel="canonical" href="https://example.com/">',
+      '<link rel="canonical" href="https://example.com/other">',
+    );
+    const report = auditCapture(
+      makeCapture({
+        renderedHtml: html,
+        raw: resource({ contentType: 'text/html', body: html }),
+      }),
+    );
+    expect(report.findings.some((f) => f.id === 'canonical-mismatch')).toBe(true);
+  });
 });

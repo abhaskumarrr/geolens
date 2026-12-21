@@ -5,6 +5,7 @@ import type { AuditReport } from '../../lib/audit/types';
 import { collectPage } from '../../lib/capture';
 import { fixableFindings, type Framework } from '../../lib/prompt/build';
 import type { FetchedResource, PageCapture } from '../../lib/types';
+import { AiPanel } from './AiPanel';
 import { FindingsList } from './FindingsList';
 import { FixPrompt } from './FixPrompt';
 import { ScoreCard } from './ScoreCard';
@@ -15,6 +16,7 @@ const UNSUPPORTED_ERROR =
   'Could not capture this page. Only http and https pages are supported.';
 
 interface CaptureState {
+  id: number;
   capture: PageCapture;
   report: AuditReport;
   elapsedMs: number;
@@ -60,6 +62,7 @@ export function App() {
   const [error, setError] = useState<ErrorState | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
   const [framework, setFramework] = useState<Framework>('auto');
+  const [captureSeq, setCaptureSeq] = useState(0);
 
   function handleToggleFinding(id: string): void {
     setSelectedIds((prev) => {
@@ -112,8 +115,10 @@ export function App() {
       const elapsedMs = Math.round(performance.now() - startedAt);
       const report = auditCapture(capture);
 
+      const nextId = captureSeq + 1;
+      setCaptureSeq(nextId);
       setSelectedIds(new Set(fixableFindings(report).map((f) => f.id)));
-      setResult({ capture, report, elapsedMs });
+      setResult({ id: nextId, capture, report, elapsedMs });
     } catch (err) {
       setError({
         message: 'Capture failed.',
@@ -152,6 +157,11 @@ export function App() {
             selectedIds={selectedIds}
             framework={framework}
             onFrameworkChange={setFramework}
+          />
+          <AiPanel
+            captureId={result.id}
+            capture={result.capture}
+            report={result.report}
           />
 
           <details className="card debug-details">

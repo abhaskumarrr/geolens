@@ -556,14 +556,12 @@ export function auditCapture(capture: PageCapture): AuditReport {
     });
   }
 
-  const hasCanonical = Array.from(rawDoc.querySelectorAll('link[rel]')).some(
+  const canonicalLink = Array.from(rawDoc.querySelectorAll('link[rel]')).find(
     (link) =>
       (link.getAttribute('rel') ?? '').toLowerCase().split(/\s+/).includes('canonical') &&
       (link.getAttribute('href') ?? '').trim().length > 0,
   );
-  if (hasCanonical) {
-    structureEarned += 2;
-  } else {
+  if (!canonicalLink) {
     findings.push({
       id: 'missing-canonical',
       severity: 'P2',
@@ -573,6 +571,29 @@ export function auditCapture(capture: PageCapture): AuditReport {
       fix: 'Add a <link rel="canonical" href="..."> pointing to the preferred URL.',
       evidence: [],
     });
+  } else {
+    const canonicalHref = (canonicalLink.getAttribute('href') ?? '').trim();
+    const servedComparable = `${parsedUrl.origin}${parsedUrl.pathname}`;
+    let canonicalComparable: string | null = null;
+    try {
+      const resolved = new URL(canonicalHref, capture.url);
+      canonicalComparable = `${resolved.origin}${resolved.pathname}`;
+    } catch {
+      canonicalComparable = null;
+    }
+    if (canonicalComparable === servedComparable) {
+      structureEarned += 2;
+    } else {
+      findings.push({
+        id: 'canonical-mismatch',
+        severity: 'P2',
+        category: 'structure',
+        title: 'Canonical link points to a different address',
+        detail: 'The canonical URL differs from the address this page is served from.',
+        fix: 'Point the canonical at the served URL, or change the redirect so the canonical address serves the page. If the difference is intentional, leave this unselected.',
+        evidence: sanitizeEvidence([canonicalComparable ?? canonicalHref, capture.url]),
+      });
+    }
   }
 
   const jsonLdScripts = Array.from(rawDoc.querySelectorAll('script[type]')).filter(
